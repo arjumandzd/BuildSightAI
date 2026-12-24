@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+dataset/raw/
+dataset/processed/
+dataset/training/
+
+outputs/
+.ipynb_checkpoints/
+.DS_Store
