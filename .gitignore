@@ -16,3 +16,22 @@ data/
 
 # System files
 .DS_Store
+outputs/
+.ipynb_checkpoints/
+.DS_Store
+# Acquisition
+node_modules/
+dist/
+data/
+*.ply
+*.pcd
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.gradle/
+local.properties
+*.jks
+*.keystore
+*.apk
+*.aab
