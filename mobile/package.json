@@ -1,0 +1,29 @@
+{
+  "name": "buildsight-acquisition",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "sync": "npm run build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8",
+    "@capacitor/core": "^8",
+    "react": "^19",
+    "react-dom": "^19",
+    "three": "^0.180.0",
+    "lucide-react": "^0.545.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.180.0",
+    "typescript": "^5.9",
+    "vite": "^7.3",
+    "@vitejs/plugin-react": "^5",
+    "prettier": "^3"
+  }
+}
