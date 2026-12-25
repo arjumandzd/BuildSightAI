@@ -1,37 +1,24 @@
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-
-# Secrets
-.env
-.env.*
-
-# Database and uploaded scans
-data/
-*.db
-*.sqlite
-*.sqlite3
-
-# System files
-.DS_Store
-outputs/
-.ipynb_checkpoints/
-.DS_Store
-# Acquisition
 node_modules/
 dist/
-data/
-*.ply
-*.pcd
+build/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.db*
+*.sqlite*
 .env
 .env.*
 !.env.example
-.pytest_cache/
+*.zip
+*.ply
+*.pcd
+data/
 .gradle/
 local.properties
 *.jks
 *.keystore
 *.apk
 *.aab
+test-results/
