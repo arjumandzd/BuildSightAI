@@ -1,0 +1,29 @@
+{
+    "model_name": "BuildSight PointNet++",
+    "num_classes": 13,
+    "input_features": [
+        "x",
+        "y",
+        "z",
+        "r",
+        "g",
+        "b"
+    ],
+    "class_mapping": {
+        "0": "ceiling",
+        "1": "floor",
+        "2": "wall",
+        "3": "beam",
+        "4": "column",
+        "5": "window",
+        "6": "door",
+        "7": "table",
+        "8": "chair",
+        "9": "sofa",
+        "10": "bookcase",
+        "11": "board",
+        "12": "clutter"
+    },
+    "test_accuracy": 78.89,
+    "mean_iou": 51.11
+}
