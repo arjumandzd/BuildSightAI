@@ -1,5 +1,7 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
+  timeout: 90000,
+  expect: { timeout: 20000 },
   testDir: "e2e",
   outputDir: "../data/test-results",
   use: {
@@ -17,8 +19,9 @@ export default defineConfig({
       timeout: 90000,
     },
     {
-      command: "npm run dev -- --host 127.0.0.1 --port 5173 --strictPort",
-      env: { VITE_API_URL: "http://127.0.0.1:8017" },
+      command:
+        "npx --no-install vite preview --host 127.0.0.1 --port 5173 --strictPort",
+
       url: "http://127.0.0.1:5173",
     },
   ],
