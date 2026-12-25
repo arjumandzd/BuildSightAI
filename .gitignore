@@ -1,6 +1,18 @@
-.venv/
+# Python
 __pycache__/
 *.py[cod]
+.venv/
+venv/
+
+# Secrets
 .env
+.env.*
+
+# Database and uploaded scans
 data/
 *.db
+*.sqlite
+*.sqlite3
+
+# System files
+.DS_Store

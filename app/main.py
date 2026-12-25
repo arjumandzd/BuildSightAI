@@ -2,13 +2,14 @@ import json
 import uuid
 from datetime import datetime
 from pathlib import Path
-
+from .pdf_reports import generate_single_scan_pdf
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .analysis import PointCloudError, compare_clouds
+from .single_scan import analyze_single_scan
 from .db import Base, DATA_DIR, engine, get_db
 from .models import Building, Inspection, Scan
 from .schemas import BuildingCreate, BuildingOut, InspectionRequest, ScanOut
@@ -123,6 +124,60 @@ def download_scan(scan_id: int, db: Session = Depends(get_db)):
     return FileResponse(scan.stored_path, media_type="application/octet-stream", filename=scan.filename)
 
 
+@app.get("/scans/{scan_id}/analyze")
+def analyze_scan(
+    scan_id: int,
+    reference_width: float = None,
+    reference_height: float = None,
+    db: Session = Depends(get_db)
+):
+    scan = db.get(Scan, scan_id)
+
+    if not scan or not Path(scan.stored_path).is_file():
+        raise HTTPException(404, "Scan file not found")
+
+    try:
+        result = analyze_single_scan(
+            scan.stored_path,
+            reference_width=reference_width,
+            reference_height=reference_height
+        )
+        return result
+
+    except Exception as exc:
+        raise HTTPException(422, f"Scan analysis failed: {exc}") from exc
+
+@app.get("/scans/{scan_id}/single-report")
+def single_scan_report(scan_id: int, db: Session = Depends(get_db)):
+    scan = db.get(Scan, scan_id)
+
+    if not scan or not Path(scan.stored_path).is_file():
+        raise HTTPException(404, "Scan file not found")
+
+    try:
+        result = analyze_single_scan(scan.stored_path)
+
+        pdf_content = generate_single_scan_pdf(scan, result)
+
+        return Response(
+            content=pdf_content,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition":
+                f'attachment; filename="buildsight-single-scan-{scan.id}.pdf"'
+            }
+        )
+
+    except Exception as exc:
+        raise HTTPException(
+            422,
+            f"PDF report generation failed: {exc}"
+        ) from exc
+
+    except Exception as exc:
+        raise HTTPException(
+            422, f"Report generation failed: {exc}"
+        ) from exc
 @app.post("/buildings/{building_id}/inspections", status_code=201)
 def create_inspection(building_id: int, request: InspectionRequest, db: Session = Depends(get_db)):
     building = db.get(Building, building_id)
@@ -174,6 +229,26 @@ def inspection_report(inspection_id: int, db: Session = Depends(get_db)):
     result = inspection.result_json
     dev = result["deviation"]
     registration = result["registration"]
+    max_deviation = dev.get("max_m", 0)
+    max_deviation = dev.get("max_m", 0)
+
+    if max_deviation < 0.020:
+        severity = "LOW GEOMETRIC DEVIATION"
+        recommendation = "Continue routine monitoring."
+    elif max_deviation < 0.040:
+        severity = "MODERATE GEOMETRIC DEVIATION"
+        recommendation = "Review the flagged region and schedule an engineering inspection."
+    elif max_deviation < 0.060:
+        severity = "HIGH GEOMETRIC DEVIATION"
+        recommendation = "Prioritise an on-site inspection by a qualified structural engineer."
+    else:
+        severity = "VERY HIGH GEOMETRIC DEVIATION"
+        recommendation = "Arrange prompt professional structural assessment."
+    if severity == "LOW GEOMETRIC DEVIATION":
+        note = "Only minor geometric deviations have been detected. Continue routine monitoring."
+    else:
+        note = "A geometric deviation has been detected between the baseline and current scans. This may indicate a change requiring structural investigation. An on-site inspection by a qualified structural engineer is recommended."
+    
     lines = [
         f"BuildSight AI — Inspection {inspection.id}",
         f"Building ID: {inspection.building_id}",
@@ -185,8 +260,52 @@ def inspection_report(inspection_id: int, db: Session = Depends(get_db)):
         f"Mean / median / 95th percentile / max: {dev['mean_m']:.3f} / {dev['median_m']:.3f} / {dev['p95_m']:.3f} / {dev['max_m']:.3f} m",
         f"ICP fitness: {registration['fitness']:.3f}; alignment RMSE: {registration['inlier_rmse_m']:.3f} m",
         "",
-        "This report describes geometric differences only. It does not determine structural damage or building safety.",
-    ]
+        f"Geometric screening classification: {severity}",
+        f"Recommendation: {recommendation}",
+        f"Note: {note}",
+     ]
     return Response(
         content="\n".join(lines), media_type="text/plain",
         headers={"Content-Disposition": f'attachment; filename="buildsight-inspection-{inspection.id}.txt"'})
+
+@app.get("/scans/{scan_id}/wall-report")
+def wall_inspection_report(
+    scan_id: int,
+    reference_width_m: float,
+    reference_height_m: float,
+    tolerance_mm: float = 10,
+    db: Session = Depends(get_db),
+):
+    scan = db.get(Scan, scan_id)
+
+    if not scan or not Path(scan.stored_path).is_file():
+        raise HTTPException(404, "Scan file not found")
+
+    if reference_width_m <= 0 or reference_height_m <= 0 or tolerance_mm < 0:
+        raise HTTPException(400, "Reference dimensions must be positive and tolerance cannot be negative.")
+
+    try:
+        result = analyze_single_scan(scan.stored_path)
+
+        pdf_content = generate_wall_inspection_pdf(
+            scan,
+            result,
+            reference_width_m,
+            reference_height_m,
+            tolerance_mm,
+        )
+
+        return Response(
+            content=pdf_content,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition":
+                f'attachment; filename="buildsight-wall-report-{scan.id}.pdf"'
+            },
+        )
+
+    except Exception as exc:
+        raise HTTPException(
+            422,
+            f"Wall report generation failed: {exc}"
+        ) from exc
