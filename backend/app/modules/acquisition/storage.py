@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import UUID, uuid4
@@ -51,5 +52,13 @@ def store(upload, fields):
                         original_filename=upload.filename, original_format=fmt,
                         file_size_bytes=size, **fields.model_dump())
         (folder / "metadata.json").write_text(meta.model_dump_json(indent=2), encoding="utf8")
-        folder.rename(root / str(scan_id))
+        # Windows indexers can hold a just-written file open briefly.
+        for delay in (0.05, 0.1, 0.25, 0.5, 1, 0):
+            try:
+                folder.rename(root / str(scan_id))
+                break
+            except PermissionError:
+                if not delay:
+                    raise
+                time.sleep(delay)
         return meta
